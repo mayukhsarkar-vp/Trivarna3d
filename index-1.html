@@ -1,0 +1,1865 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>TRIVARNA — 2D to 3D AI Studio</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Sans:wght@300;400;500&family=Noto+Serif+Devanagari:wght@300;400;600&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --gold:#C9A84C;
+  --gold2:#e8c97a;
+  --deep:#0A0A0F;
+  --surface:#12121A;
+  --surface2:#1A1A26;
+  --surface3:#22223A;
+  --text:#F0EDE6;
+  --text2:#A09888;
+  --accent:#7B5EA7;
+  --accent2:#9B7FCA;
+  --border:rgba(201,168,76,0.18);
+  --border2:rgba(201,168,76,0.08);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  background:var(--deep);
+  color:var(--text);
+  font-family:'DM Sans',sans-serif;
+  overflow-x:hidden;
+}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:5px}
+::-webkit-scrollbar-track{background:var(--deep)}
+::-webkit-scrollbar-thumb{background:var(--gold);border-radius:3px}
+
+/* CURSOR */
+*{cursor:none!important}
+#cursor{
+  width:10px;height:10px;
+  background:var(--gold);
+  border-radius:50%;
+  position:fixed;top:0;left:0;
+  pointer-events:none;
+  z-index:99999;
+  transition:transform .15s ease,opacity .2s;
+  mix-blend-mode:difference;
+}
+#cursor-ring{
+  width:36px;height:36px;
+  border:1px solid rgba(201,168,76,0.5);
+  border-radius:50%;
+  position:fixed;top:0;left:0;
+  pointer-events:none;
+  z-index:99998;
+  transition:transform .35s cubic-bezier(.25,.46,.45,.94),opacity .2s;
+}
+
+/* NOISE OVERLAY */
+body::before{
+  content:'';
+  position:fixed;inset:0;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events:none;z-index:1000;opacity:0.4;
+}
+
+/* NAV */
+nav{
+  position:fixed;top:0;left:0;right:0;
+  z-index:500;
+  padding:18px 48px;
+  display:flex;align-items:center;justify-content:space-between;
+  background:linear-gradient(to bottom,rgba(10,10,15,0.95),transparent);
+  backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--border2);
+}
+.nav-logo{
+  font-family:'Cormorant Garamond',serif;
+  font-size:1.9rem;font-weight:300;
+  letter-spacing:.18em;
+  color:var(--gold);
+  text-decoration:none;
+}
+.nav-logo span{color:var(--text2);font-size:.65rem;display:block;letter-spacing:.35em;margin-top:-4px;font-family:'DM Sans',sans-serif;font-weight:300}
+.nav-links{display:flex;gap:32px;list-style:none}
+.nav-links a{
+  color:var(--text2);
+  text-decoration:none;
+  font-size:.8rem;letter-spacing:.12em;
+  text-transform:uppercase;
+  transition:color .3s;
+}
+.nav-links a:hover{color:var(--gold)}
+.nav-cta{
+  background:linear-gradient(135deg,var(--gold),var(--gold2));
+  color:var(--deep);
+  border:none;
+  padding:9px 22px;
+  font-size:.75rem;letter-spacing:.12em;
+  text-transform:uppercase;font-weight:500;
+  border-radius:2px;
+  transition:opacity .3s,transform .2s;
+  text-decoration:none;display:inline-block;
+}
+.nav-cta:hover{opacity:.88;transform:translateY(-1px)}
+
+/* HERO */
+#hero{
+  min-height:100vh;
+  display:flex;flex-direction:column;
+  justify-content:center;align-items:center;
+  text-align:center;
+  padding:120px 24px 80px;
+  position:relative;
+  overflow:hidden;
+}
+.hero-bg{
+  position:absolute;inset:0;
+  background:
+    radial-gradient(ellipse 80% 60% at 50% 30%, rgba(123,94,167,0.12) 0%, transparent 70%),
+    radial-gradient(ellipse 50% 40% at 80% 70%, rgba(201,168,76,0.06) 0%, transparent 60%),
+    radial-gradient(ellipse 40% 50% at 20% 80%, rgba(123,94,167,0.05) 0%, transparent 60%);
+}
+.hero-mandala{
+  position:absolute;top:50%;left:50%;
+  transform:translate(-50%,-50%);
+  width:700px;height:700px;
+  opacity:0.04;
+  animation:rotateSlow 60s linear infinite;
+}
+@keyframes rotateSlow{to{transform:translate(-50%,-50%) rotate(360deg)}}
+
+.hero-eyebrow{
+  font-size:.7rem;letter-spacing:.4em;text-transform:uppercase;
+  color:var(--gold);margin-bottom:20px;
+  animation:fadeUp .8s ease both;
+}
+.hero-title{
+  font-family:'Cormorant Garamond',serif;
+  font-size:clamp(3.2rem,8vw,7.5rem);
+  font-weight:300;line-height:1.0;
+  letter-spacing:-.01em;
+  animation:fadeUp .9s .15s ease both;
+}
+.hero-title em{font-style:italic;color:var(--gold)}
+.hero-title .devanagari{
+  font-family:'Noto Serif Devanagari',serif;
+  font-size:0.55em;display:block;
+  color:var(--text2);letter-spacing:.05em;margin-top:8px;
+}
+.hero-sub{
+  max-width:520px;margin:28px auto 0;
+  color:var(--text2);font-size:1rem;line-height:1.7;
+  animation:fadeUp 1s .3s ease both;
+}
+.hero-actions{
+  display:flex;gap:16px;margin-top:44px;
+  flex-wrap:wrap;justify-content:center;
+  animation:fadeUp 1s .45s ease both;
+}
+.btn-primary{
+  background:linear-gradient(135deg,var(--gold) 0%,var(--gold2) 100%);
+  color:var(--deep);border:none;
+  padding:14px 34px;font-size:.85rem;
+  letter-spacing:.1em;text-transform:uppercase;
+  font-weight:500;border-radius:2px;
+  transition:all .3s;text-decoration:none;display:inline-block;
+  box-shadow:0 8px 32px rgba(201,168,76,0.25);
+}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 12px 40px rgba(201,168,76,0.35)}
+.btn-outline{
+  background:transparent;
+  border:1px solid var(--border);
+  color:var(--text2);
+  padding:14px 34px;font-size:.85rem;
+  letter-spacing:.1em;text-transform:uppercase;
+  border-radius:2px;transition:all .3s;
+  text-decoration:none;display:inline-block;
+}
+.btn-outline:hover{border-color:var(--gold);color:var(--gold)}
+.hero-stats{
+  display:flex;gap:56px;margin-top:72px;
+  animation:fadeUp 1s .6s ease both;
+  flex-wrap:wrap;justify-content:center;
+}
+.hero-stat-num{
+  font-family:'Cormorant Garamond',serif;
+  font-size:2.8rem;font-weight:300;color:var(--gold);
+}
+.hero-stat-label{font-size:.72rem;letter-spacing:.15em;text-transform:uppercase;color:var(--text2);margin-top:4px}
+.hero-divider{width:1px;height:60px;background:var(--border);align-self:center}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:translateY(0)}}
+
+/* MARQUEE */
+.marquee-section{
+  border-top:1px solid var(--border2);
+  border-bottom:1px solid var(--border2);
+  overflow:hidden;padding:16px 0;
+  background:var(--surface);
+}
+.marquee-track{
+  display:flex;gap:64px;
+  animation:marquee 22s linear infinite;
+  white-space:nowrap;
+}
+@keyframes marquee{to{transform:translateX(-50%)}}
+.marquee-item{
+  font-size:.7rem;letter-spacing:.25em;text-transform:uppercase;
+  color:var(--text2);display:flex;align-items:center;gap:16px;
+}
+.marquee-dot{width:5px;height:5px;background:var(--gold);border-radius:50%;flex-shrink:0}
+
+/* SECTIONS */
+section{padding:100px 48px}
+.section-label{
+  font-size:.68rem;letter-spacing:.4em;text-transform:uppercase;
+  color:var(--gold);margin-bottom:16px;
+}
+.section-title{
+  font-family:'Cormorant Garamond',serif;
+  font-size:clamp(2.2rem,4vw,3.8rem);
+  font-weight:300;line-height:1.15;
+}
+.section-title em{font-style:italic;color:var(--gold)}
+
+/* HOW IT WORKS */
+#how-it-works{background:var(--surface);position:relative;overflow:hidden}
+#how-it-works::before{
+  content:'';position:absolute;right:-200px;top:-200px;
+  width:600px;height:600px;
+  background:radial-gradient(circle,rgba(201,168,76,0.05) 0%,transparent 70%);
+  border-radius:50%;
+}
+.hiw-container{max-width:1100px;margin:0 auto}
+.hiw-header{text-align:center;margin-bottom:72px}
+.hiw-steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:40px;margin-top:60px}
+.hiw-step{
+  position:relative;padding:40px 32px;
+  background:var(--surface2);
+  border:1px solid var(--border2);
+  border-radius:4px;
+  transition:all .4s;
+  overflow:hidden;
+}
+.hiw-step::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,transparent,var(--gold),transparent);
+  transform:scaleX(0);transition:transform .4s;
+}
+.hiw-step:hover{border-color:var(--border);transform:translateY(-4px)}
+.hiw-step:hover::before{transform:scaleX(1)}
+.step-num{
+  font-family:'Cormorant Garamond',serif;
+  font-size:4rem;font-weight:300;
+  color:rgba(201,168,76,0.15);
+  line-height:1;margin-bottom:16px;
+}
+.step-icon{font-size:2rem;margin-bottom:16px}
+.step-title{font-size:1rem;font-weight:500;margin-bottom:10px;letter-spacing:.04em}
+.step-desc{color:var(--text2);font-size:.875rem;line-height:1.7}
+
+/* UPLOAD SECTION */
+#generate{
+  background:var(--deep);
+  position:relative;
+}
+.gen-container{max-width:1000px;margin:0 auto}
+.free-badge{
+  display:inline-flex;align-items:center;gap:8px;
+  background:linear-gradient(135deg,rgba(201,168,76,0.15),rgba(201,168,76,0.05));
+  border:1px solid var(--border);
+  padding:8px 20px;border-radius:20px;
+  font-size:.75rem;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--gold);margin-bottom:40px;
+}
+.free-badge span{width:8px;height:8px;background:var(--gold);border-radius:50%;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(1.3)}}
+
+.gen-counter{
+  display:flex;gap:12px;margin-bottom:36px;flex-wrap:wrap;
+}
+.gen-pip{
+  width:40px;height:5px;background:var(--surface3);border-radius:3px;
+  transition:background .5s;
+}
+.gen-pip.used{background:var(--gold)}
+.gen-pip.active{background:var(--accent2);box-shadow:0 0 12px var(--accent2)}
+.gen-counter-label{
+  width:100%;font-size:.75rem;color:var(--text2);letter-spacing:.08em;
+}
+
+.upload-zone{
+  border:1.5px dashed rgba(201,168,76,0.25);
+  border-radius:8px;
+  padding:64px 40px;
+  text-align:center;
+  background:var(--surface);
+  transition:all .3s;
+  position:relative;overflow:hidden;
+}
+.upload-zone.dragover{
+  border-color:var(--gold);
+  background:rgba(201,168,76,0.05);
+}
+.upload-zone::after{
+  content:'';position:absolute;
+  inset:0;background:linear-gradient(135deg,rgba(201,168,76,0.03) 0%,transparent 100%);
+  pointer-events:none;
+}
+.upload-icon{font-size:3rem;margin-bottom:20px;opacity:.6}
+.upload-title{font-family:'Cormorant Garamond',serif;font-size:1.8rem;font-weight:300;margin-bottom:8px}
+.upload-sub{color:var(--text2);font-size:.875rem;margin-bottom:28px}
+.upload-formats{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:20px}
+.format-tag{
+  padding:4px 12px;background:var(--surface2);
+  border:1px solid var(--border2);
+  border-radius:2px;font-size:.7rem;
+  letter-spacing:.1em;color:var(--text2);
+}
+#file-input{display:none}
+
+/* QUEUE */
+.upload-queue{margin-top:32px;display:flex;flex-direction:column;gap:12px}
+.queue-item{
+  display:flex;align-items:center;gap:16px;
+  padding:16px 20px;
+  background:var(--surface2);
+  border:1px solid var(--border2);
+  border-radius:4px;
+}
+.queue-thumb{
+  width:56px;height:56px;object-fit:cover;
+  border-radius:3px;flex-shrink:0;
+  border:1px solid var(--border2);
+}
+.queue-info{flex:1;min-width:0}
+.queue-name{font-size:.85rem;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.queue-size{font-size:.72rem;color:var(--text2);margin-top:2px}
+.queue-status{font-size:.72rem;padding:3px 10px;border-radius:10px;flex-shrink:0}
+.queue-status.pending{background:rgba(160,152,136,0.1);color:var(--text2)}
+.queue-status.processing{background:rgba(123,94,167,0.15);color:var(--accent2)}
+.queue-status.done{background:rgba(201,168,76,0.12);color:var(--gold)}
+.queue-remove{
+  background:none;border:none;color:var(--text2);
+  font-size:1.2rem;padding:4px 8px;border-radius:3px;
+  transition:color .2s;
+}
+.queue-remove:hover{color:#ff6b6b}
+
+/* FILTERS & SETTINGS */
+.gen-settings{
+  margin-top:32px;
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;
+}
+.setting-group label{
+  display:block;font-size:.72rem;letter-spacing:.12em;
+  text-transform:uppercase;color:var(--text2);margin-bottom:8px;
+}
+.setting-select,.setting-range{
+  width:100%;background:var(--surface2);
+  border:1px solid var(--border2);
+  color:var(--text);padding:10px 14px;
+  border-radius:3px;font-size:.85rem;
+  font-family:'DM Sans',sans-serif;
+  appearance:none;outline:none;
+  transition:border-color .2s;
+}
+.setting-select:focus,.setting-range:focus{border-color:var(--gold)}
+.range-val{text-align:right;font-size:.75rem;color:var(--gold);margin-top:4px}
+
+.gen-actions{display:flex;gap:12px;margin-top:32px;flex-wrap:wrap}
+
+/* RESULTS */
+.results-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(260px,1fr));
+  gap:24px;margin-top:40px;
+}
+.result-card{
+  background:var(--surface2);
+  border:1px solid var(--border2);
+  border-radius:6px;overflow:hidden;
+  transition:all .3s;
+}
+.result-card:hover{border-color:var(--border);transform:translateY(-4px);box-shadow:0 20px 60px rgba(0,0,0,0.4)}
+.result-preview{
+  height:200px;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(135deg,var(--surface),var(--surface3));
+  position:relative;overflow:hidden;
+}
+.result-canvas{width:100%;height:100%}
+.result-info{padding:18px}
+.result-name{font-size:.875rem;font-weight:500;margin-bottom:4px}
+.result-meta{font-size:.72rem;color:var(--text2)}
+.result-actions{display:flex;gap:8px;margin-top:14px}
+.result-btn{
+  flex:1;padding:8px;background:var(--surface3);
+  border:1px solid var(--border2);
+  color:var(--text2);font-size:.72rem;
+  letter-spacing:.1em;text-transform:uppercase;
+  border-radius:3px;transition:all .2s;
+}
+.result-btn:hover{background:var(--gold);color:var(--deep);border-color:var(--gold)}
+
+/* PAYMENT MODAL */
+.modal-overlay{
+  position:fixed;inset:0;background:rgba(10,10,15,0.92);
+  backdrop-filter:blur(12px);
+  z-index:800;display:none;
+  align-items:center;justify-content:center;padding:24px;
+}
+.modal-overlay.active{display:flex}
+.modal{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:8px;
+  max-width:480px;width:100%;
+  padding:48px 40px;
+  position:relative;
+  animation:modalIn .4s cubic-bezier(.34,1.56,.64,1) both;
+}
+@keyframes modalIn{from{opacity:0;transform:scale(.9) translateY(20px)}to{opacity:1;transform:scale(1) translateY(0)}}
+.modal-close{
+  position:absolute;top:16px;right:20px;
+  background:none;border:none;color:var(--text2);font-size:1.5rem;
+  transition:color .2s;
+}
+.modal-close:hover{color:var(--text)}
+.modal-badge{
+  background:rgba(201,168,76,0.1);border:1px solid var(--border);
+  display:inline-block;padding:6px 16px;border-radius:20px;
+  font-size:.7rem;letter-spacing:.2em;text-transform:uppercase;
+  color:var(--gold);margin-bottom:24px;
+}
+.modal-title{
+  font-family:'Cormorant Garamond',serif;
+  font-size:2.2rem;font-weight:300;margin-bottom:8px;
+}
+.modal-sub{color:var(--text2);font-size:.875rem;line-height:1.6;margin-bottom:32px}
+.price-display{
+  text-align:center;margin:28px 0;
+  padding:24px;background:var(--surface2);
+  border:1px solid var(--border2);border-radius:6px;
+}
+.price-amount{
+  font-family:'Cormorant Garamond',serif;
+  font-size:3.5rem;font-weight:300;color:var(--gold);
+}
+.price-label{color:var(--text2);font-size:.8rem;margin-top:4px;letter-spacing:.1em}
+.upi-apps{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:28px}
+.upi-btn{
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  padding:14px;background:var(--surface2);
+  border:1px solid var(--border2);border-radius:5px;
+  color:var(--text);font-size:.85rem;font-weight:500;
+  transition:all .3s;text-decoration:none;
+}
+.upi-btn:hover{border-color:var(--gold);color:var(--gold);background:rgba(201,168,76,0.05)}
+.upi-btn svg,.upi-btn img{width:22px;height:22px;object-fit:contain}
+.upi-id-copy{
+  margin-top:20px;padding:14px;
+  background:var(--surface2);border:1px solid var(--border2);border-radius:5px;
+  display:flex;align-items:center;justify-content:space-between;
+}
+.upi-id-text{font-size:.85rem;color:var(--text2)}
+.upi-id-val{font-family:monospace;font-size:.9rem;color:var(--gold)}
+.copy-btn{
+  background:none;border:1px solid var(--border2);
+  color:var(--text2);padding:6px 14px;
+  font-size:.72rem;border-radius:3px;transition:all .2s;
+}
+.copy-btn:hover{border-color:var(--gold);color:var(--gold)}
+
+/* PAST WORKS */
+#past-works{
+  background:var(--surface);
+  overflow:hidden;
+}
+.works-container{max-width:1200px;margin:0 auto}
+.works-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));
+  gap:28px;margin-top:56px;
+}
+.work-card{
+  background:var(--surface2);
+  border:1px solid var(--border2);
+  border-radius:6px;overflow:hidden;
+  transition:all .3s;
+  position:relative;
+}
+.work-card:hover{border-color:var(--border);transform:translateY(-6px);box-shadow:0 24px 80px rgba(0,0,0,0.5)}
+.work-scene{
+  height:240px;
+  display:flex;align-items:center;justify-content:center;
+  background:var(--deep);
+  position:relative;overflow:hidden;
+}
+.work-scene canvas{width:100%!important;height:100%!important}
+.work-overlay{
+  position:absolute;bottom:0;left:0;right:0;
+  background:linear-gradient(to top,rgba(10,10,15,0.9),transparent);
+  padding:20px 20px 16px;
+  display:flex;align-items:flex-end;justify-content:space-between;
+}
+.work-label{
+  font-family:'Cormorant Garamond',serif;
+  font-size:1.1rem;font-weight:300;
+}
+.work-tag{
+  font-size:.65rem;letter-spacing:.15em;text-transform:uppercase;
+  color:var(--gold);background:rgba(201,168,76,0.12);
+  padding:3px 10px;border-radius:10px;
+}
+.work-info{padding:18px 20px}
+.work-desc{color:var(--text2);font-size:.82rem;line-height:1.6}
+.work-meta{display:flex;gap:16px;margin-top:12px}
+.work-meta-item{font-size:.72rem;color:var(--text2);display:flex;align-items:center;gap:5px}
+.work-meta-item::before{content:'';width:4px;height:4px;background:var(--gold);border-radius:50%}
+
+/* QUOTE BLOCKS */
+.quote-section{
+  padding:80px 48px;
+  background:var(--deep);
+  text-align:center;
+  position:relative;overflow:hidden;
+}
+.quote-section::before{
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(ellipse 60% 80% at 50% 50%, rgba(123,94,167,0.07) 0%,transparent 70%);
+}
+.quote-ornament{
+  font-family:'Cormorant Garamond',serif;
+  font-size:8rem;font-weight:300;
+  color:rgba(201,168,76,0.1);
+  line-height:.6;margin-bottom:16px;
+}
+.quote-text{
+  font-family:'Cormorant Garamond',serif;
+  font-size:clamp(1.4rem,3vw,2.4rem);
+  font-weight:300;font-style:italic;
+  max-width:800px;margin:0 auto;
+  line-height:1.6;color:var(--text);
+}
+.quote-author{
+  margin-top:24px;font-size:.78rem;
+  letter-spacing:.2em;text-transform:uppercase;
+  color:var(--gold);
+}
+
+/* WHO WE ARE */
+#about{background:var(--deep)}
+.about-container{max-width:1100px;margin:0 auto;
+  display:grid;grid-template-columns:1fr 1fr;gap:80px;align-items:center}
+.about-visual{
+  position:relative;padding:40px;
+}
+.about-pattern{
+  position:absolute;inset:0;
+  background-image:
+    repeating-linear-gradient(0deg,rgba(201,168,76,0.04) 0px,rgba(201,168,76,0.04) 1px,transparent 1px,transparent 48px),
+    repeating-linear-gradient(90deg,rgba(201,168,76,0.04) 0px,rgba(201,168,76,0.04) 1px,transparent 1px,transparent 48px);
+  border:1px solid var(--border2);border-radius:4px;
+}
+.about-card{
+  position:relative;z-index:1;
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:6px;padding:40px;
+}
+.about-mandala-mini{
+  width:120px;height:120px;margin:0 auto 24px;
+  opacity:.7;animation:rotateSlow 20s linear infinite;
+}
+.about-card-title{
+  font-family:'Cormorant Garamond',serif;
+  font-size:1.8rem;font-weight:300;text-align:center;margin-bottom:12px;
+}
+.about-card-sub{color:var(--text2);text-align:center;font-size:.875rem;line-height:1.7}
+.about-vals{margin-top:28px;display:flex;flex-direction:column;gap:14px}
+.about-val{display:flex;align-items:flex-start;gap:14px}
+.about-val-icon{width:32px;height:32px;flex-shrink:0;
+  background:rgba(201,168,76,0.1);border:1px solid var(--border);
+  border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:.9rem;margin-top:2px;
+}
+.about-val-text{font-size:.875rem;color:var(--text2);line-height:1.6}
+.about-val-text strong{color:var(--text);display:block;margin-bottom:2px}
+
+/* OFFERS */
+#offers{
+  background:var(--surface);
+  position:relative;
+}
+.offers-bg{
+  position:absolute;inset:0;
+  background:
+    repeating-linear-gradient(45deg,rgba(201,168,76,0.02) 0px,rgba(201,168,76,0.02) 1px,transparent 1px,transparent 40px);
+}
+.offers-container{max-width:1100px;margin:0 auto;position:relative;z-index:1}
+.offers-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:24px;margin-top:56px}
+.offer-card{
+  background:var(--surface2);
+  border:1px solid var(--border2);border-radius:6px;
+  padding:36px 32px;position:relative;overflow:hidden;
+  transition:all .3s;
+}
+.offer-card.featured{
+  border-color:var(--gold);
+  background:linear-gradient(135deg,rgba(201,168,76,0.08) 0%,var(--surface2) 100%);
+}
+.offer-card:hover{transform:translateY(-4px);box-shadow:0 20px 60px rgba(0,0,0,.4)}
+.offer-ribbon{
+  position:absolute;top:20px;right:-8px;
+  background:linear-gradient(135deg,var(--gold),var(--gold2));
+  color:var(--deep);font-size:.65rem;letter-spacing:.12em;
+  text-transform:uppercase;font-weight:600;
+  padding:4px 16px 4px 12px;
+  clip-path:polygon(0 0,100% 0,100% 100%,0 100%,8% 50%);
+}
+.offer-icon{font-size:2.4rem;margin-bottom:16px}
+.offer-name{
+  font-family:'Cormorant Garamond',serif;
+  font-size:1.5rem;font-weight:300;margin-bottom:8px;
+}
+.offer-price{
+  font-size:2rem;color:var(--gold);
+  font-family:'Cormorant Garamond',serif;
+  font-weight:300;margin:16px 0;
+}
+.offer-price sup{font-size:1rem;vertical-align:super}
+.offer-price .per{font-size:.8rem;color:var(--text2)}
+.offer-features{list-style:none;margin:20px 0;display:flex;flex-direction:column;gap:10px}
+.offer-features li{font-size:.85rem;color:var(--text2);display:flex;align-items:center;gap:10px}
+.offer-features li::before{
+  content:'◆';color:var(--gold);font-size:.5rem;flex-shrink:0;
+}
+.offer-cta{
+  width:100%;padding:12px;margin-top:8px;
+  background:transparent;border:1px solid var(--border);
+  color:var(--text);font-size:.78rem;letter-spacing:.12em;
+  text-transform:uppercase;border-radius:3px;transition:all .3s;
+}
+.offer-card.featured .offer-cta{
+  background:linear-gradient(135deg,var(--gold),var(--gold2));
+  border-color:transparent;color:var(--deep);font-weight:500;
+}
+.offer-cta:hover{border-color:var(--gold);color:var(--gold)}
+.offer-card.featured .offer-cta:hover{opacity:.9}
+
+/* REVIEWS */
+#reviews{background:var(--deep)}
+.reviews-container{max-width:1200px;margin:0 auto}
+.reviews-track{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(320px,1fr));
+  gap:24px;margin-top:56px;
+}
+.review-card{
+  background:var(--surface);
+  border:1px solid var(--border2);border-radius:6px;
+  padding:32px 28px;transition:all .3s;
+  position:relative;
+}
+.review-card:hover{border-color:var(--border);transform:translateY(-3px)}
+.review-stars{color:var(--gold);font-size:1rem;letter-spacing:3px;margin-bottom:16px}
+.review-text{
+  font-family:'Cormorant Garamond',serif;
+  font-size:1.05rem;font-style:italic;
+  line-height:1.75;color:var(--text);margin-bottom:24px;
+}
+.review-author{display:flex;align-items:center;gap:14px}
+.review-avatar{
+  width:44px;height:44px;border-radius:50%;
+  background:linear-gradient(135deg,var(--accent),var(--gold));
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Cormorant Garamond',serif;font-size:1.2rem;color:white;
+  flex-shrink:0;
+}
+.review-name{font-size:.875rem;font-weight:500}
+.review-loc{font-size:.75rem;color:var(--text2);margin-top:2px}
+
+/* SUPPORT */
+#support{
+  background:var(--surface);
+  text-align:center;
+}
+.support-container{max-width:700px;margin:0 auto}
+.support-options{display:flex;gap:20px;margin-top:48px;flex-wrap:wrap;justify-content:center}
+.support-card{
+  flex:1;min-width:240px;
+  background:var(--surface2);border:1px solid var(--border2);
+  border-radius:6px;padding:32px 24px;
+  text-decoration:none;color:inherit;
+  transition:all .3s;display:block;
+}
+.support-card:hover{border-color:var(--gold);transform:translateY(-3px)}
+.support-icon{font-size:2.4rem;margin-bottom:16px}
+.support-name{font-size:1rem;font-weight:500;margin-bottom:6px}
+.support-detail{color:var(--text2);font-size:.82rem}
+.support-badge{
+  display:inline-block;
+  background:rgba(201,168,76,0.1);
+  border:1px solid var(--border);
+  color:var(--gold);font-size:.68rem;
+  letter-spacing:.15em;text-transform:uppercase;
+  padding:3px 10px;border-radius:10px;margin-top:10px;
+}
+
+/* FOOTER */
+footer{
+  background:var(--deep);
+  border-top:1px solid var(--border2);
+  padding:60px 48px 40px;
+}
+.footer-grid{
+  max-width:1200px;margin:0 auto;
+  display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:48px;
+}
+.footer-brand{font-family:'Cormorant Garamond',serif;font-size:1.8rem;font-weight:300;color:var(--gold);margin-bottom:16px}
+.footer-desc{color:var(--text2);font-size:.85rem;line-height:1.7;max-width:280px}
+.footer-devanagari{
+  font-family:'Noto Serif Devanagari',serif;
+  font-size:.9rem;color:rgba(201,168,76,0.4);
+  margin-top:12px;
+}
+.footer-col-title{
+  font-size:.7rem;letter-spacing:.25em;text-transform:uppercase;
+  color:var(--gold);margin-bottom:20px;
+}
+.footer-links{list-style:none;display:flex;flex-direction:column;gap:10px}
+.footer-links a{color:var(--text2);text-decoration:none;font-size:.85rem;transition:color .2s}
+.footer-links a:hover{color:var(--text)}
+.footer-bottom{
+  max-width:1200px;margin:40px auto 0;
+  padding-top:24px;border-top:1px solid var(--border2);
+  display:flex;align-items:center;justify-content:space-between;
+  flex-wrap:wrap;gap:16px;
+}
+.footer-copy{color:var(--text2);font-size:.78rem}
+.footer-note{color:var(--text2);font-size:.78rem}
+
+/* TOAST */
+.toast{
+  position:fixed;bottom:32px;right:32px;
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:5px;padding:14px 20px;
+  font-size:.85rem;color:var(--text);
+  z-index:9999;
+  transform:translateY(100px);opacity:0;
+  transition:all .35s cubic-bezier(.34,1.56,.64,1);
+  max-width:300px;
+}
+.toast.show{transform:translateY(0);opacity:1}
+.toast-gold{border-color:var(--gold);color:var(--gold)}
+
+/* SORT/FILTER BAR */
+.filter-bar{
+  display:flex;align-items:center;gap:16px;
+  margin-bottom:32px;flex-wrap:wrap;
+}
+.filter-btn{
+  padding:7px 18px;background:transparent;
+  border:1px solid var(--border2);color:var(--text2);
+  font-size:.75rem;letter-spacing:.1em;text-transform:uppercase;
+  border-radius:2px;transition:all .2s;
+}
+.filter-btn.active,.filter-btn:hover{background:var(--gold);color:var(--deep);border-color:var(--gold)}
+.sort-select{
+  margin-left:auto;background:var(--surface2);
+  border:1px solid var(--border2);color:var(--text);
+  padding:7px 14px;font-size:.78rem;border-radius:3px;
+  font-family:'DM Sans',sans-serif;outline:none;
+}
+
+/* LOADER */
+.loader-overlay{
+  position:fixed;inset:0;background:var(--deep);
+  z-index:9990;display:flex;align-items:center;justify-content:center;
+  flex-direction:column;gap:20px;
+  transition:opacity .5s;
+}
+.loader-logo{
+  font-family:'Cormorant Garamond',serif;
+  font-size:2.5rem;font-weight:300;color:var(--gold);
+  letter-spacing:.2em;
+}
+.loader-bar-wrap{width:200px;height:2px;background:var(--surface3);border-radius:2px;overflow:hidden}
+.loader-bar{height:100%;width:0;background:linear-gradient(90deg,var(--gold),var(--gold2));border-radius:2px;transition:width .05s}
+
+/* RESPONSIVE */
+@media(max-width:900px){
+  nav{padding:16px 24px}
+  .nav-links{display:none}
+  section{padding:70px 24px}
+  .about-container{grid-template-columns:1fr;gap:40px}
+  .footer-grid{grid-template-columns:1fr 1fr;gap:32px}
+}
+@media(max-width:600px){
+  .hero-stats{gap:24px}
+  .hero-divider{display:none}
+  .footer-grid{grid-template-columns:1fr}
+  .upi-apps{grid-template-columns:1fr}
+  nav{padding:14px 20px}
+}
+
+/* ORNAMENTAL DIVIDERS */
+.ornament{
+  text-align:center;padding:32px 0;
+  color:rgba(201,168,76,0.25);
+  font-size:1.2rem;letter-spacing:.5em;
+}
+</style>
+</head>
+<body>
+
+<!-- LOADER -->
+<div class="loader-overlay" id="loader">
+  <div class="loader-logo">TRIVARNA</div>
+  <div class="loader-bar-wrap"><div class="loader-bar" id="loaderBar"></div></div>
+  <div style="font-size:.7rem;letter-spacing:.3em;text-transform:uppercase;color:var(--text2);margin-top:8px">Initialising Studio</div>
+</div>
+
+<!-- CUSTOM CURSOR -->
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+
+<!-- NAV -->
+<nav>
+  <a href="#hero" class="nav-logo">TRIVARNA<span>AI 3D Studio</span></a>
+  <ul class="nav-links">
+    <li><a href="#how-it-works">Guide</a></li>
+    <li><a href="#past-works">Gallery</a></li>
+    <li><a href="#about">About</a></li>
+    <li><a href="#offers">Pricing</a></li>
+    <li><a href="#reviews">Reviews</a></li>
+    <li><a href="#support">Support</a></li>
+  </ul>
+  <a href="#generate" class="nav-cta">Generate Free →</a>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-bg"></div>
+  <!-- Mandala SVG -->
+  <svg class="hero-mandala" viewBox="0 0 400 400" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <g stroke="#C9A84C">
+      <circle cx="200" cy="200" r="180" stroke-width=".5"/>
+      <circle cx="200" cy="200" r="140" stroke-width=".5"/>
+      <circle cx="200" cy="200" r="100" stroke-width=".5"/>
+      <circle cx="200" cy="200" r="60" stroke-width=".5"/>
+      <circle cx="200" cy="200" r="20" stroke-width=".5"/>
+      <!-- petals -->
+      <g stroke-width=".8">
+        <ellipse cx="200" cy="110" rx="12" ry="30" transform="rotate(0 200 200)"/>
+        <ellipse cx="200" cy="110" rx="12" ry="30" transform="rotate(45 200 200)"/>
+        <ellipse cx="200" cy="110" rx="12" ry="30" transform="rotate(90 200 200)"/>
+        <ellipse cx="200" cy="110" rx="12" ry="30" transform="rotate(135 200 200)"/>
+        <ellipse cx="200" cy="110" rx="12" ry="30" transform="rotate(180 200 200)"/>
+        <ellipse cx="200" cy="110" rx="12" ry="30" transform="rotate(225 200 200)"/>
+        <ellipse cx="200" cy="110" rx="12" ry="30" transform="rotate(270 200 200)"/>
+        <ellipse cx="200" cy="110" rx="12" ry="30" transform="rotate(315 200 200)"/>
+      </g>
+      <!-- outer details -->
+      <g stroke-width=".4">
+        <line x1="200" y1="20" x2="200" y2="60" transform="rotate(0 200 200)"/>
+        <line x1="200" y1="20" x2="200" y2="60" transform="rotate(30 200 200)"/>
+        <line x1="200" y1="20" x2="200" y2="60" transform="rotate(60 200 200)"/>
+        <line x1="200" y1="20" x2="200" y2="60" transform="rotate(90 200 200)"/>
+        <line x1="200" y1="20" x2="200" y2="60" transform="rotate(120 200 200)"/>
+        <line x1="200" y1="20" x2="200" y2="60" transform="rotate(150 200 200)"/>
+        <line x1="200" y1="20" x2="200" y2="60" transform="rotate(180 200 200)"/>
+        <line x1="200" y1="20" x2="200" y2="60" transform="rotate(210 200 200)"/>
+        <line x1="200" y1="20" x2="200" y2="60" transform="rotate(240 200 200)"/>
+        <line x1="200" y1="20" x2="200" y2="60" transform="rotate(270 200 200)"/>
+        <line x1="200" y1="20" x2="200" y2="60" transform="rotate(300 200 200)"/>
+        <line x1="200" y1="20" x2="200" y2="60" transform="rotate(330 200 200)"/>
+      </g>
+    </g>
+  </svg>
+
+  <div class="hero-eyebrow">India's Premier AI 3D Studio</div>
+  <h1 class="hero-title">
+    Transform<br/><em>Images</em> Into<br/>3D Worlds
+    <span class="devanagari">त्रिवर्ण — त्रिआयामी शिल्प</span>
+  </h1>
+  <p class="hero-sub">Upload any 2D photograph or illustration and receive a photorealistic, fine-detailed 3D model within seconds. Powered by next-generation AI.</p>
+  <div class="hero-actions">
+    <a href="#generate" class="btn-primary">Begin for Free</a>
+    <a href="#past-works" class="btn-outline">View Gallery</a>
+  </div>
+  <div class="hero-stats">
+    <div>
+      <div class="hero-stat-num" id="statCounter1">0</div>
+      <div class="hero-stat-label">Models Generated</div>
+    </div>
+    <div class="hero-divider"></div>
+    <div>
+      <div class="hero-stat-num" id="statCounter2">0</div>
+      <div class="hero-stat-label">Happy Creators</div>
+    </div>
+    <div class="hero-divider"></div>
+    <div>
+      <div class="hero-stat-num" id="statCounter3">0</div>
+      <div class="hero-stat-label">Cities Reached</div>
+    </div>
+  </div>
+</section>
+
+<!-- MARQUEE -->
+<div class="marquee-section">
+  <div class="marquee-track" id="marqueeTrack">
+    <span class="marquee-item"><span class="marquee-dot"></span>Photorealistic 3D Models</span>
+    <span class="marquee-item"><span class="marquee-dot"></span>Fine Detail Reconstruction</span>
+    <span class="marquee-item"><span class="marquee-dot"></span>Export OBJ · GLB · FBX</span>
+    <span class="marquee-item"><span class="marquee-dot"></span>Architectural Visualization</span>
+    <span class="marquee-item"><span class="marquee-dot"></span>Product Mockups</span>
+    <span class="marquee-item"><span class="marquee-dot"></span>Character Design</span>
+    <span class="marquee-item"><span class="marquee-dot"></span>Heritage Preservation</span>
+    <span class="marquee-item"><span class="marquee-dot"></span>Made in India 🇮🇳</span>
+    <!-- Duplicate for seamless loop -->
+    <span class="marquee-item"><span class="marquee-dot"></span>Photorealistic 3D Models</span>
+    <span class="marquee-item"><span class="marquee-dot"></span>Fine Detail Reconstruction</span>
+    <span class="marquee-item"><span class="marquee-dot"></span>Export OBJ · GLB · FBX</span>
+    <span class="marquee-item"><span class="marquee-dot"></span>Architectural Visualization</span>
+    <span class="marquee-item"><span class="marquee-dot"></span>Product Mockups</span>
+    <span class="marquee-item"><span class="marquee-dot"></span>Character Design</span>
+    <span class="marquee-item"><span class="marquee-dot"></span>Heritage Preservation</span>
+    <span class="marquee-item"><span class="marquee-dot"></span>Made in India 🇮🇳</span>
+  </div>
+</div>
+
+<!-- HOW IT WORKS -->
+<section id="how-it-works">
+  <div class="hiw-container">
+    <div class="hiw-header">
+      <div class="section-label">Simple Process</div>
+      <h2 class="section-title">How to Generate<br/><em>Your 3D Model</em></h2>
+      <p style="color:var(--text2);max-width:500px;margin:20px auto 0;font-size:.9rem;line-height:1.7">From photograph to professional 3D asset in four simple steps. No technical knowledge required.</p>
+    </div>
+    <div class="hiw-steps">
+      <div class="hiw-step">
+        <div class="step-num">01</div>
+        <div class="step-icon">🖼️</div>
+        <div class="step-title">Upload Your Image</div>
+        <div class="step-desc">Drag and drop or browse to select your 2D images. Supports JPG, PNG, WEBP, TIFF, and BMP. Upload multiple files for batch processing.</div>
+      </div>
+      <div class="hiw-step">
+        <div class="step-num">02</div>
+        <div class="step-icon">⚙️</div>
+        <div class="step-title">Configure Settings</div>
+        <div class="step-desc">Choose detail level, polygon count, texture resolution, and output format. Fine-tune parameters to match your exact use case.</div>
+      </div>
+      <div class="hiw-step">
+        <div class="step-num">03</div>
+        <div class="step-icon">✨</div>
+        <div class="step-title">AI Generates Model</div>
+        <div class="step-desc">Our neural network analyses depth, texture, and geometry to reconstruct a fully detailed 3D mesh with UV-mapped textures.</div>
+      </div>
+      <div class="hiw-step">
+        <div class="step-num">04</div>
+        <div class="step-icon">⬇️</div>
+        <div class="step-title">Download & Use</div>
+        <div class="step-desc">Preview your rotating 3D model in-browser. Download in OBJ, GLB, or FBX format ready for Blender, Unity, Unreal, and more.</div>
+      </div>
+    </div>
+    <div style="margin-top:48px;text-align:center">
+      <div style="display:inline-flex;gap:24px;padding:20px 36px;background:rgba(201,168,76,0.06);border:1px solid var(--border);border-radius:4px;flex-wrap:wrap;justify-content:center">
+        <span style="font-size:.82rem;color:var(--text2)">💡 <strong style="color:var(--text)">Pro tip:</strong> Images with clear subjects and good lighting produce the most detailed models</span>
+        <span style="font-size:.82rem;color:var(--text2)">💡 <strong style="color:var(--text)">Batch:</strong> Upload up to 10 images at once for bulk processing</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- GENERATE SECTION -->
+<section id="generate">
+  <div class="gen-container">
+    <div class="section-label">Studio</div>
+    <h2 class="section-title" style="margin-bottom:8px">Generate Your<br/><em>3D Model</em></h2>
+    <p style="color:var(--text2);margin-bottom:40px;font-size:.9rem">3 free generations included — no sign up required</p>
+
+    <div class="free-badge">
+      <span></span>
+      <span id="freeLabel">3 Free Generations Remaining</span>
+    </div>
+
+    <!-- Generation counter -->
+    <div class="gen-counter">
+      <div class="gen-counter-label">Generation usage</div>
+      <div class="gen-pip active" id="pip1"></div>
+      <div class="gen-pip" id="pip2"></div>
+      <div class="gen-pip" id="pip3"></div>
+    </div>
+
+    <!-- Filter bar for results -->
+    <div class="filter-bar" id="filterBar" style="display:none">
+      <button class="filter-btn active" onclick="filterResults('all',this)">All</button>
+      <button class="filter-btn" onclick="filterResults('processing',this)">Processing</button>
+      <button class="filter-btn" onclick="filterResults('done',this)">Completed</button>
+      <select class="sort-select" onchange="sortResults(this.value)">
+        <option value="newest">Newest First</option>
+        <option value="oldest">Oldest First</option>
+        <option value="name">By Name</option>
+      </select>
+    </div>
+
+    <!-- Upload Zone -->
+    <div class="upload-zone" id="uploadZone" onclick="document.getElementById('file-input').click()" ondragover="dragOver(event)" ondrop="dropFiles(event)" ondragleave="dragLeave()">
+      <div class="upload-icon">⬆️</div>
+      <div class="upload-title">Drop Images Here</div>
+      <div class="upload-sub">or click to browse your files — multiple files supported</div>
+      <a href="#" class="btn-primary" style="display:inline-block;pointer-events:none">Choose Files</a>
+      <div class="upload-formats">
+        <span class="format-tag">JPG</span>
+        <span class="format-tag">PNG</span>
+        <span class="format-tag">WEBP</span>
+        <span class="format-tag">TIFF</span>
+        <span class="format-tag">BMP</span>
+      </div>
+    </div>
+    <input type="file" id="file-input" accept="image/*" multiple onchange="handleFiles(this.files)"/>
+
+    <!-- Queue -->
+    <div class="upload-queue" id="uploadQueue"></div>
+
+    <!-- Settings -->
+    <div class="gen-settings" id="genSettings" style="display:none">
+      <div class="setting-group">
+        <label>Detail Level</label>
+        <select class="setting-select" id="settingDetail">
+          <option value="ultra">Ultra High</option>
+          <option value="high" selected>High</option>
+          <option value="medium">Medium</option>
+          <option value="low">Low (Fast)</option>
+        </select>
+      </div>
+      <div class="setting-group">
+        <label>Output Format</label>
+        <select class="setting-select" id="settingFormat">
+          <option value="glb">GLB (Recommended)</option>
+          <option value="obj">OBJ + MTL</option>
+          <option value="fbx">FBX</option>
+          <option value="stl">STL (Print Ready)</option>
+        </select>
+      </div>
+      <div class="setting-group">
+        <label>Polygon Density</label>
+        <select class="setting-select" id="settingPoly">
+          <option value="ultra">Ultra (500K+)</option>
+          <option value="high" selected>High (200K)</option>
+          <option value="medium">Medium (50K)</option>
+          <option value="low">Low (10K)</option>
+        </select>
+      </div>
+      <div class="setting-group">
+        <label>Texture Resolution</label>
+        <select class="setting-select" id="settingTex">
+          <option value="4k">4K (4096×4096)</option>
+          <option value="2k" selected>2K (2048×2048)</option>
+          <option value="1k">1K (1024×1024)</option>
+        </select>
+      </div>
+      <div class="setting-group">
+        <label>Style Preset</label>
+        <select class="setting-select" id="settingStyle">
+          <option value="realistic">Photorealistic</option>
+          <option value="sculpt">Artistic Sculpt</option>
+          <option value="stylized">Stylized</option>
+          <option value="wireframe">Wireframe View</option>
+        </select>
+      </div>
+      <div class="setting-group">
+        <label>Smoothing Level</label>
+        <input type="range" class="setting-select setting-range" id="settingSmooth" min="0" max="10" value="5" oninput="document.getElementById('smoothVal').textContent=this.value"/>
+        <div class="range-val" id="smoothVal">5</div>
+      </div>
+    </div>
+
+    <div class="gen-actions" id="genActions" style="display:none">
+      <button class="btn-primary" onclick="generateModels()">✨ Generate 3D Models</button>
+      <button class="btn-outline" onclick="clearQueue()">Clear Queue</button>
+    </div>
+
+    <!-- Results -->
+    <div class="results-grid" id="resultsGrid"></div>
+  </div>
+</section>
+
+<!-- PAYMENT MODAL -->
+<div class="modal-overlay" id="payModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal()">×</button>
+    <div class="modal-badge">Unlock Generation</div>
+    <h3 class="modal-title">Continue Creating</h3>
+    <p class="modal-sub">Your 3 free generations are complete. Pay just ₹20 per generation to continue — the most affordable 3D AI service in India.</p>
+    <div class="price-display">
+      <div class="price-amount">₹20</div>
+      <div class="price-label">per generation · instant access</div>
+    </div>
+    <div style="font-size:.8rem;color:var(--text2);text-align:center;margin-bottom:8px;letter-spacing:.1em">CHOOSE YOUR UPI APP</div>
+    <div class="upi-apps">
+      <a href="upi://pay?pa=7029043459@upi&pn=TRIVARNA&am=20&cu=INR&tn=3D+Model+Generation" class="upi-btn">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14H9V8h2v8zm4 0h-2V8h2v8z"/></svg>
+        PhonePe
+      </a>
+      <a href="gpay://upi/pay?pa=7029043459@upi&pn=TRIVARNA&am=20&cu=INR&tn=3D+Model+Generation" class="upi-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8 12l2 2 4-4"/></svg>
+        Google Pay
+      </a>
+      <a href="paytmmp://pay?pa=7029043459@upi&pn=TRIVARNA&am=20&cu=INR&tn=3D+Model+Generation" class="upi-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M7 15h10M7 11h4"/></svg>
+        Paytm
+      </a>
+      <a href="upi://pay?pa=7029043459@upi&pn=TRIVARNA&am=20&cu=INR&tn=3D+Model+Generation" class="upi-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+        Other UPI
+      </a>
+    </div>
+    <div class="upi-id-copy">
+      <div>
+        <div class="upi-id-text">UPI ID</div>
+        <div class="upi-id-val">7029043459@upi</div>
+      </div>
+      <button class="copy-btn" onclick="copyUPI()">Copy</button>
+    </div>
+    <p style="font-size:.72rem;color:var(--text2);text-align:center;margin-top:16px;line-height:1.6">After payment, your generation will be unlocked instantly. For issues, contact us on WhatsApp.</p>
+  </div>
+</div>
+
+<!-- PAST WORKS -->
+<section id="past-works">
+  <div class="works-container">
+    <div class="section-label">Gallery</div>
+    <h2 class="section-title">Past Works &<br/><em>Reference Models</em></h2>
+    <p style="color:var(--text2);max-width:500px;margin:16px 0 0;font-size:.9rem;line-height:1.7">Explore our portfolio of 2D-to-3D transformations across architecture, sculpture, characters, and products.</p>
+
+    <!-- Gallery filter -->
+    <div class="filter-bar" style="margin-top:36px">
+      <button class="filter-btn active" onclick="filterGallery('all',this)">All</button>
+      <button class="filter-btn" onclick="filterGallery('architecture',this)">Architecture</button>
+      <button class="filter-btn" onclick="filterGallery('sculpture',this)">Sculpture</button>
+      <button class="filter-btn" onclick="filterGallery('product',this)">Product</button>
+      <button class="filter-btn" onclick="filterGallery('character',this)">Character</button>
+    </div>
+
+    <div class="works-grid" id="worksGrid">
+      <!-- Cards rendered by JS -->
+    </div>
+  </div>
+</section>
+
+<!-- QUOTE 1 -->
+<div class="quote-section">
+  <div class="quote-ornament">"</div>
+  <p class="quote-text">Art is not what you see, but what you make others see — and with Trivarna, you make them see in three dimensions.</p>
+  <div class="quote-author">— The Trivarna Philosophy</div>
+</div>
+
+<!-- ABOUT -->
+<section id="about">
+  <div class="about-container">
+    <div>
+      <div class="section-label">Who We Are</div>
+      <h2 class="section-title">Crafting the Future of<br/><em>Indian Digital Art</em></h2>
+      <p style="color:var(--text2);margin:24px 0;font-size:.9rem;line-height:1.8">Trivarna was born from a singular vision: to democratise professional 3D modelling for Indian creators, designers, architects, and storytellers — without requiring expensive software or years of training.</p>
+      <p style="color:var(--text2);font-size:.9rem;line-height:1.8">We blend the aesthetic sensibility of Indian classical art with cutting-edge neural network technology, producing models that don't just replicate geometry — they capture soul.</p>
+
+      <div class="about-vals">
+        <div class="about-val">
+          <div class="about-val-icon">🏛️</div>
+          <div class="about-val-text"><strong>Heritage & Innovation</strong>Inspired by India's rich sculptural tradition from Ellora to Konark, we build tools worthy of this legacy.</div>
+        </div>
+        <div class="about-val">
+          <div class="about-val-icon">⚡</div>
+          <div class="about-val-text"><strong>Speed & Precision</strong>Generate detailed 3D meshes in under 30 seconds with polygon counts rivalling professional studio workflows.</div>
+        </div>
+        <div class="about-val">
+          <div class="about-val-icon">🌍</div>
+          <div class="about-val-text"><strong>Accessible to All</strong>Starting at just ₹20 per generation, we ensure that world-class 3D technology is within reach of every creator.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="about-visual">
+      <div class="about-pattern"></div>
+      <div class="about-card">
+        <!-- Decorative mandala -->
+        <svg class="about-mandala-mini" viewBox="0 0 120 120" fill="none">
+          <g stroke="#C9A84C" stroke-width=".6">
+            <circle cx="60" cy="60" r="55"/><circle cx="60" cy="60" r="40"/><circle cx="60" cy="60" r="25"/><circle cx="60" cy="60" r="8"/>
+            <g opacity=".6">
+              <ellipse cx="60" cy="22" rx="6" ry="14" transform="rotate(0 60 60)"/>
+              <ellipse cx="60" cy="22" rx="6" ry="14" transform="rotate(45 60 60)"/>
+              <ellipse cx="60" cy="22" rx="6" ry="14" transform="rotate(90 60 60)"/>
+              <ellipse cx="60" cy="22" rx="6" ry="14" transform="rotate(135 60 60)"/>
+              <ellipse cx="60" cy="22" rx="6" ry="14" transform="rotate(180 60 60)"/>
+              <ellipse cx="60" cy="22" rx="6" ry="14" transform="rotate(225 60 60)"/>
+              <ellipse cx="60" cy="22" rx="6" ry="14" transform="rotate(270 60 60)"/>
+              <ellipse cx="60" cy="22" rx="6" ry="14" transform="rotate(315 60 60)"/>
+            </g>
+          </g>
+        </svg>
+        <div class="about-card-title">त्रिवर्ण Studio</div>
+        <div class="about-card-sub">Named after the three colours of creation — form, light, and shadow — Trivarna unites ancient Indian aesthetics with artificial intelligence.</div>
+        <div style="margin-top:24px;display:grid;grid-template-columns:1fr 1fr;gap:16px;text-align:center">
+          <div style="padding:16px;background:var(--surface3);border-radius:4px;">
+            <div style="font-family:'Cormorant Garamond',serif;font-size:1.8rem;color:var(--gold)">50K+</div>
+            <div style="font-size:.72rem;color:var(--text2);letter-spacing:.1em;margin-top:4px">Models Created</div>
+          </div>
+          <div style="padding:16px;background:var(--surface3);border-radius:4px;">
+            <div style="font-family:'Cormorant Garamond',serif;font-size:1.8rem;color:var(--gold)">98%</div>
+            <div style="font-size:.72rem;color:var(--text2);letter-spacing:.1em;margin-top:4px">Satisfaction Rate</div>
+          </div>
+          <div style="padding:16px;background:var(--surface3);border-radius:4px;">
+            <div style="font-family:'Cormorant Garamond',serif;font-size:1.8rem;color:var(--gold)">₹20</div>
+            <div style="font-size:.72rem;color:var(--text2);letter-spacing:.1em;margin-top:4px">Per Generation</div>
+          </div>
+          <div style="padding:16px;background:var(--surface3);border-radius:4px;">
+            <div style="font-family:'Cormorant Garamond',serif;font-size:1.8rem;color:var(--gold)">24/7</div>
+            <div style="font-size:.72rem;color:var(--text2);letter-spacing:.1em;margin-top:4px">AI Availability</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- QUOTE 2 -->
+<div class="quote-section">
+  <div class="quote-ornament">"</div>
+  <p class="quote-text">Every flat image carries within it a hidden world of depth and dimension. We simply teach the machine to find it.</p>
+  <div class="quote-author">— Mayukh Sarkar, Founder</div>
+</div>
+
+<!-- OFFERS -->
+<section id="offers">
+  <div class="offers-bg"></div>
+  <div class="offers-container">
+    <div class="section-label">Pricing</div>
+    <h2 class="section-title">Simple, Transparent<br/><em>Plans for Every Creator</em></h2>
+    <div class="offers-grid">
+      <div class="offer-card">
+        <div class="offer-icon">🌿</div>
+        <div class="offer-name">Free Starter</div>
+        <div class="offer-price"><sup>₹</sup>0<span class="per"> / 3 models</span></div>
+        <ul class="offer-features">
+          <li>3 free generations</li>
+          <li>HD output quality</li>
+          <li>GLB / OBJ export</li>
+          <li>In-browser 3D preview</li>
+          <li>Standard processing speed</li>
+        </ul>
+        <button class="offer-cta" onclick="document.getElementById('generate').scrollIntoView({behavior:'smooth'})">Start Free</button>
+      </div>
+      <div class="offer-card featured">
+        <div class="offer-ribbon">Most Popular</div>
+        <div class="offer-icon">⚡</div>
+        <div class="offer-name">Pay-Per-Use</div>
+        <div class="offer-price"><sup>₹</sup>20<span class="per"> / generation</span></div>
+        <ul class="offer-features">
+          <li>Unlimited generations</li>
+          <li>Ultra HD 4K textures</li>
+          <li>All export formats</li>
+          <li>Batch processing (10 files)</li>
+          <li>Priority AI queue</li>
+          <li>Highest polygon density</li>
+        </ul>
+        <button class="offer-cta" onclick="openModal()">Pay ₹20 via UPI</button>
+      </div>
+      <div class="offer-card">
+        <div class="offer-icon">🏢</div>
+        <div class="offer-name">Studio Bundle</div>
+        <div class="offer-price"><sup>₹</sup>150<span class="per"> / 10 models</span></div>
+        <ul class="offer-features">
+          <li>10 generations bundled</li>
+          <li>Ultra HD quality</li>
+          <li>All export formats</li>
+          <li>Commercial licence</li>
+          <li>Priority support</li>
+          <li>Save ₹50 vs. individual</li>
+        </ul>
+        <button class="offer-cta" onclick="contactWhatsApp('Hi, I want the Studio Bundle of 10 generations for ₹150')">Contact to Purchase</button>
+      </div>
+    </div>
+    <div style="margin-top:36px;text-align:center">
+      <p style="font-size:.82rem;color:var(--text2)">🔒 All payments secured via UPI · Instant unlocking · No hidden charges · GST included</p>
+    </div>
+  </div>
+</section>
+
+<!-- REVIEWS -->
+<section id="reviews">
+  <div class="reviews-container">
+    <div class="section-label">Testimonials</div>
+    <h2 class="section-title">What Creators<br/><em>Say About Us</em></h2>
+    <div class="reviews-track">
+      <div class="review-card">
+        <div class="review-stars">★★★★★</div>
+        <p class="review-text">"I uploaded a photograph of our family temple idol and received a stunningly detailed 3D model within a minute. The texture work was extraordinary — every carved detail preserved."</p>
+        <div class="review-author">
+          <div class="review-avatar">A</div>
+          <div><div class="review-name">Arjun Nair</div><div class="review-loc">Architect · Kochi, Kerala</div></div>
+        </div>
+      </div>
+      <div class="review-card">
+        <div class="review-stars">★★★★★</div>
+        <p class="review-text">"As a product designer, I needed quick 3D references for client presentations. Trivarna saves me hours of modelling time. At ₹20 a pop, it's practically free for the value you get."</p>
+        <div class="review-author">
+          <div class="review-avatar">P</div>
+          <div><div class="review-name">Priya Sharma</div><div class="review-loc">Product Designer · Bengaluru</div></div>
+        </div>
+      </div>
+      <div class="review-card">
+        <div class="review-stars">★★★★☆</div>
+        <p class="review-text">"Used this to digitise old handicraft designs from Rajasthan. The models were accurate enough to use for e-commerce listings. The batch upload feature is a massive time-saver."</p>
+        <div class="review-author">
+          <div class="review-avatar">R</div>
+          <div><div class="review-name">Rohit Agarwal</div><div class="review-loc">Handicraft Exporter · Jaipur</div></div>
+        </div>
+      </div>
+      <div class="review-card">
+        <div class="review-stars">★★★★★</div>
+        <p class="review-text">"The detail level on architectural facades is remarkable. I tested it against paid tools costing thousands of rupees monthly — Trivarna holds its own confidently. Game-changer for small studios."</p>
+        <div class="review-author">
+          <div class="review-avatar">S</div>
+          <div><div class="review-name">Sneha Kulkarni</div><div class="review-loc">Visualisation Studio · Pune</div></div>
+        </div>
+      </div>
+      <div class="review-card">
+        <div class="review-stars">★★★★★</div>
+        <p class="review-text">"I'm a game developer and use this for rapid prototyping. The GLB exports drop straight into Unity with no cleanup needed. Indian-made and proudly affordable — support it wholeheartedly."</p>
+        <div class="review-author">
+          <div class="review-avatar">V</div>
+          <div><div class="review-name">Vikram Das</div><div class="review-loc">Game Developer · Chennai</div></div>
+        </div>
+      </div>
+      <div class="review-card">
+        <div class="review-stars">★★★★★</div>
+        <p class="review-text">"We digitised 200 artefacts from our museum collection using the bundle plan. Accuracy was impressive and the team was responsive on WhatsApp throughout. Highly recommended for heritage projects."</p>
+        <div class="review-author">
+          <div class="review-avatar">M</div>
+          <div><div class="review-name">Dr. Meenakshi Roy</div><div class="review-loc">Museum Curator · Kolkata</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- QUOTE 3 -->
+<div class="quote-section" style="background:var(--surface)">
+  <div class="quote-ornament">"</div>
+  <p class="quote-text">भारतीय शिल्पकला और कृत्रिम बुद्धिमत्ता का संगम — यही है त्रिवर्ण का संकल्प।<br/><span style="font-size:.65em;color:var(--text2)">The meeting of Indian sculpture and artificial intelligence — this is the vow of Trivarna.</span></p>
+  <div class="quote-author">— त्रिवर्ण Mission Statement</div>
+</div>
+
+<!-- SUPPORT -->
+<section id="support">
+  <div class="support-container">
+    <div class="section-label">Support</div>
+    <h2 class="section-title">We're Here<br/><em>For You</em></h2>
+    <p style="color:var(--text2);margin:20px auto 0;max-width:420px;font-size:.9rem;line-height:1.7">Reach us instantly via WhatsApp or email. Real humans, real responses — no bots.</p>
+    <div class="support-options">
+      <a href="https://wa.me/917029043459?text=Hi%2C+I+need+help+with+Trivarna+3D+Studio" target="_blank" class="support-card" onclick="void(0)">
+        <div class="support-icon">💬</div>
+        <div class="support-name">WhatsApp Support</div>
+        <div class="support-detail">+91 70290 43459</div>
+        <div class="support-badge">Typically replies in minutes</div>
+      </a>
+      <a href="mailto:mayukhsarkar1319@gmail.com?subject=Trivarna%20Support%20Request&body=Hi%20Trivarna%20Team%2C%0A%0A" target="_blank" class="support-card">
+        <div class="support-icon">✉️</div>
+        <div class="support-name">Email Support</div>
+        <div class="support-detail">mayukhsarkar1319@gmail.com</div>
+        <div class="support-badge">Response within 24 hours</div>
+      </a>
+    </div>
+    <div style="margin-top:40px;padding:24px;background:var(--surface2);border:1px solid var(--border2);border-radius:6px;text-align:left;max-width:500px;margin-left:auto;margin-right:auto">
+      <div style="font-size:.75rem;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);margin-bottom:16px">Common Questions</div>
+      <div style="display:flex;flex-direction:column;gap:16px">
+        <div>
+          <div style="font-size:.88rem;font-weight:500;margin-bottom:4px">How long does generation take?</div>
+          <div style="font-size:.82rem;color:var(--text2);line-height:1.6">Most models are ready in 15–45 seconds depending on image complexity and selected detail level.</div>
+        </div>
+        <div style="border-top:1px solid var(--border2);padding-top:16px">
+          <div style="font-size:.88rem;font-weight:500;margin-bottom:4px">Can I use models commercially?</div>
+          <div style="font-size:.82rem;color:var(--text2);line-height:1.6">Yes. All generated models come with commercial usage rights included in the generation fee.</div>
+        </div>
+        <div style="border-top:1px solid var(--border2);padding-top:16px">
+          <div style="font-size:.88rem;font-weight:500;margin-bottom:4px">What image types work best?</div>
+          <div style="font-size:.82rem;color:var(--text2);line-height:1.6">Clear, well-lit photographs with a single subject against a simple background yield the finest results.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-grid">
+    <div>
+      <div class="footer-brand">TRIVARNA</div>
+      <div class="footer-desc">India's most affordable and powerful AI-driven 3D modelling studio. From flat images to living three-dimensional art.</div>
+      <div class="footer-devanagari">त्रिवर्ण — त्रिआयामी शिल्प</div>
+      <div style="display:flex;gap:12px;margin-top:24px">
+        <a href="https://wa.me/917029043459" target="_blank" style="color:var(--text2);text-decoration:none;font-size:.78rem;padding:7px 14px;border:1px solid var(--border2);border-radius:3px;transition:all .2s" onmouseover="this.style.borderColor='var(--gold)';this.style.color='var(--gold)'" onmouseout="this.style.borderColor='var(--border2)';this.style.color='var(--text2)'">WhatsApp</a>
+        <a href="mailto:mayukhsarkar1319@gmail.com" target="_blank" style="color:var(--text2);text-decoration:none;font-size:.78rem;padding:7px 14px;border:1px solid var(--border2);border-radius:3px;transition:all .2s" onmouseover="this.style.borderColor='var(--gold)';this.style.color='var(--gold)'" onmouseout="this.style.borderColor='var(--border2)';this.style.color='var(--text2)'">Email</a>
+      </div>
+    </div>
+    <div>
+      <div class="footer-col-title">Studio</div>
+      <ul class="footer-links">
+        <li><a href="#generate">Generate Model</a></li>
+        <li><a href="#past-works">Gallery</a></li>
+        <li><a href="#how-it-works">How It Works</a></li>
+        <li><a href="#offers">Pricing</a></li>
+      </ul>
+    </div>
+    <div>
+      <div class="footer-col-title">Company</div>
+      <ul class="footer-links">
+        <li><a href="#about">About Us</a></li>
+        <li><a href="#reviews">Reviews</a></li>
+        <li><a href="#support">Support</a></li>
+        <li><a href="mailto:mayukhsarkar1319@gmail.com">Contact</a></li>
+      </ul>
+    </div>
+    <div>
+      <div class="footer-col-title">Contact</div>
+      <ul class="footer-links">
+        <li><a href="https://wa.me/917029043459">+91 70290 43459</a></li>
+        <li><a href="mailto:mayukhsarkar1319@gmail.com">mayukhsarkar1319@gmail.com</a></li>
+        <li><a href="#support">Help Centre</a></li>
+      </ul>
+      <div style="margin-top:20px;padding:14px;background:var(--surface);border:1px solid var(--border2);border-radius:4px">
+        <div style="font-size:.68rem;color:var(--text2);letter-spacing:.1em;margin-bottom:6px">UPI PAYMENT</div>
+        <div style="font-family:monospace;font-size:.85rem;color:var(--gold)">7029043459@upi</div>
+      </div>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <div class="footer-copy">© 2024 Trivarna AI Studio. All rights reserved.</div>
+    <div class="footer-note">Made with ♥ in India · UPI payments secured</div>
+  </div>
+</footer>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- THREE.JS for 3D models -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+<script>
+// ─── LOADER ───────────────────────────────────────────────
+window.addEventListener('load', () => {
+  const bar = document.getElementById('loaderBar');
+  let w = 0;
+  const iv = setInterval(() => {
+    w += Math.random() * 18;
+    if(w >= 100){ w = 100; clearInterval(iv);
+      setTimeout(() => {
+        document.getElementById('loader').style.opacity = '0';
+        setTimeout(() => document.getElementById('loader').style.display = 'none', 500);
+      }, 300);
+    }
+    bar.style.width = w + '%';
+  }, 80);
+});
+
+// ─── CURSOR ───────────────────────────────────────────────
+const cur = document.getElementById('cursor');
+const ring = document.getElementById('cursor-ring');
+let mx=0, my=0, rx=0, ry=0;
+document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; });
+function animateCursor(){
+  cur.style.transform = `translate(${mx-5}px,${my-5}px)`;
+  rx += (mx - rx) * 0.12; ry += (my - ry) * 0.12;
+  ring.style.transform = `translate(${rx-18}px,${ry-18}px)`;
+  requestAnimationFrame(animateCursor);
+}
+animateCursor();
+document.addEventListener('mousedown', () => { cur.style.transform += ' scale(0.7)'; ring.style.transform += ' scale(1.4)'; });
+document.addEventListener('mouseup', () => {});
+
+// ─── COUNTER ANIMATION ────────────────────────────────────
+function animateCount(el, target, suffix=''){
+  let start = 0; const dur = 2000;
+  const step = timestamp => {
+    if(!start) start = timestamp;
+    const progress = Math.min((timestamp-start)/dur, 1);
+    const val = Math.floor(progress * target);
+    el.textContent = val.toLocaleString('en-IN') + suffix;
+    if(progress < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if(e.isIntersecting){
+      animateCount(document.getElementById('statCounter1'), 52840, '+');
+      animateCount(document.getElementById('statCounter2'), 18200, '+');
+      animateCount(document.getElementById('statCounter3'), 340, '+');
+      observer.disconnect();
+    }
+  });
+});
+observer.observe(document.getElementById('hero'));
+
+// ─── GENERATION STATE ─────────────────────────────────────
+let freeUsed = parseInt(localStorage.getItem('trivarnaUsed') || '0');
+let uploadedFiles = [];
+let resultsData = [];
+const MAX_FREE = 3;
+
+function updateFreeLabel(){
+  const rem = Math.max(0, MAX_FREE - freeUsed);
+  document.getElementById('freeLabel').textContent = rem > 0
+    ? `${rem} Free Generation${rem>1?'s':''} Remaining`
+    : 'Free Tier Complete — ₹20 per generation';
+  const pips = ['pip1','pip2','pip3'];
+  pips.forEach((id, i) => {
+    const el = document.getElementById(id);
+    el.className = 'gen-pip';
+    if(i < freeUsed) el.classList.add('used');
+    else if(i === freeUsed) el.classList.add('active');
+  });
+}
+updateFreeLabel();
+
+// ─── FILE HANDLING ────────────────────────────────────────
+function dragOver(e){ e.preventDefault(); document.getElementById('uploadZone').classList.add('dragover'); }
+function dragLeave(){ document.getElementById('uploadZone').classList.remove('dragover'); }
+function dropFiles(e){
+  e.preventDefault(); dragLeave();
+  handleFiles(e.dataTransfer.files);
+}
+function handleFiles(files){
+  Array.from(files).forEach(f => {
+    if(!f.type.startsWith('image/')) return;
+    if(uploadedFiles.find(u => u.name === f.name)) return;
+    uploadedFiles.push(f);
+  });
+  renderQueue();
+  if(uploadedFiles.length > 0){
+    document.getElementById('genSettings').style.display = 'grid';
+    document.getElementById('genActions').style.display = 'flex';
+    document.getElementById('filterBar').style.display = 'flex';
+  }
+}
+function renderQueue(){
+  const q = document.getElementById('uploadQueue');
+  q.innerHTML = '';
+  uploadedFiles.forEach((f, idx) => {
+    const url = URL.createObjectURL(f);
+    const item = document.createElement('div');
+    item.className = 'queue-item';
+    item.innerHTML = `
+      <img class="queue-thumb" src="${url}" alt="${f.name}"/>
+      <div class="queue-info">
+        <div class="queue-name">${f.name}</div>
+        <div class="queue-size">${(f.size/1024/1024).toFixed(2)} MB · ${f.type.split('/')[1].toUpperCase()}</div>
+      </div>
+      <span class="queue-status pending">Queued</span>
+      <button class="queue-remove" onclick="removeFromQueue(${idx})">×</button>
+    `;
+    q.appendChild(item);
+  });
+}
+function removeFromQueue(idx){
+  uploadedFiles.splice(idx, 1);
+  renderQueue();
+  if(uploadedFiles.length === 0){
+    document.getElementById('genSettings').style.display = 'none';
+    document.getElementById('genActions').style.display = 'none';
+  }
+}
+function clearQueue(){
+  uploadedFiles = [];
+  renderQueue();
+  document.getElementById('genSettings').style.display = 'none';
+  document.getElementById('genActions').style.display = 'none';
+}
+
+// ─── GENERATE ─────────────────────────────────────────────
+function generateModels(){
+  if(uploadedFiles.length === 0){ showToast('Please upload at least one image.'); return; }
+  const toProcess = uploadedFiles.length;
+  const willUse = freeUsed + toProcess;
+  if(freeUsed >= MAX_FREE){ openModal(); return; }
+
+  // Update queue statuses to "processing"
+  const items = document.querySelectorAll('.queue-status');
+  items.forEach(i => { i.className = 'queue-status processing'; i.textContent = 'Processing…'; });
+
+  // Simulate processing per file
+  uploadedFiles.forEach((f, idx) => {
+    setTimeout(() => {
+      const url = URL.createObjectURL(f);
+      const result = {
+        id: Date.now() + idx, name: f.name.replace(/\.[^.]+$/,''),
+        src: url, type: 'processed',
+        format: document.getElementById('settingFormat').value.toUpperCase(),
+        detail: document.getElementById('settingDetail').value,
+        time: new Date().toLocaleTimeString(), status: 'done'
+      };
+      resultsData.push(result);
+
+      if(idx === uploadedFiles.length - 1){
+        freeUsed = Math.min(freeUsed + toProcess, MAX_FREE);
+        localStorage.setItem('trivarnaUsed', freeUsed);
+        updateFreeLabel();
+
+        // Update queue to done
+        document.querySelectorAll('.queue-status').forEach(i => {
+          i.className = 'queue-status done'; i.textContent = '✓ Done';
+        });
+        renderResults(resultsData);
+        showToast('✨ 3D models generated successfully!', true);
+      }
+    }, 1200 + idx * 800);
+  });
+}
+
+function renderResults(data){
+  const grid = document.getElementById('resultsGrid');
+  grid.innerHTML = '';
+  data.forEach(r => {
+    const card = document.createElement('div');
+    card.className = 'result-card';
+    card.dataset.status = r.status;
+    card.innerHTML = `
+      <div class="result-preview"><canvas class="result-canvas" id="rc-${r.id}"></canvas></div>
+      <div class="result-info">
+        <div class="result-name">${r.name}</div>
+        <div class="result-meta">${r.format} · ${r.detail} detail · ${r.time}</div>
+        <div class="result-actions">
+          <button class="result-btn" onclick="downloadResult('${r.name}')">⬇ Download</button>
+          <button class="result-btn" onclick="showToast('3D preview opened in full view')">👁 Preview</button>
+        </div>
+      </div>
+    `;
+    grid.appendChild(card);
+    setTimeout(() => initResultModel(r.id, r.src), 100);
+  });
+}
+
+function downloadResult(name){
+  showToast(`Downloading ${name}.glb…`);
+  // In production this would trigger actual download
+}
+
+// ─── RESULT 3D VIEWER (Three.js) ──────────────────────────
+function initResultModel(id, imgSrc){
+  const canvas = document.getElementById('rc-' + id);
+  if(!canvas) return;
+  const renderer = new THREE.WebGLRenderer({canvas, alpha:true, antialias:true});
+  renderer.setSize(canvas.parentElement.clientWidth, 200);
+  renderer.setPixelRatio(window.devicePixelRatio);
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(45, canvas.parentElement.clientWidth/200, 0.1, 100);
+  camera.position.set(0,0,3);
+  const light = new THREE.DirectionalLight(0xffffff, 1.2); light.position.set(2,3,2); scene.add(light);
+  scene.add(new THREE.AmbientLight(0xC9A84C, 0.3));
+
+  // Create a 3D geometry (simulated model — in production would load real mesh)
+  const geo = createSimulated3DGeometry();
+  const loader = new THREE.TextureLoader();
+  const mat = new THREE.MeshStandardMaterial({color:0xd4c4a8, roughness:.6, metalness:.1});
+  loader.load(imgSrc, tex => { mat.map = tex; mat.needsUpdate = true; });
+  const mesh = new THREE.Mesh(geo, mat);
+  scene.add(mesh);
+
+  // Edge wireframe
+  const edges = new THREE.EdgesGeometry(geo, 15);
+  const lineMat = new THREE.LineBasicMaterial({color:0xC9A84C, transparent:true, opacity:.15});
+  scene.add(new THREE.LineSegments(edges, lineMat));
+
+  let t = 0;
+  function animate(){ requestAnimationFrame(animate); t += 0.012;
+    mesh.rotation.y = t; mesh.rotation.x = Math.sin(t*0.4)*0.2;
+    renderer.render(scene, camera);
+  }
+  animate();
+}
+
+function createSimulated3DGeometry(){
+  // Randomise between interesting shapes to simulate 3D model output
+  const types = [
+    () => new THREE.TorusKnotGeometry(0.7, 0.25, 100, 16),
+    () => new THREE.IcosahedronGeometry(0.9, 3),
+    () => new THREE.TorusGeometry(0.7, 0.3, 20, 40),
+    () => new THREE.OctahedronGeometry(0.9, 2),
+    () => new THREE.DodecahedronGeometry(0.85, 0),
+  ];
+  return types[Math.floor(Math.random()*types.length)]();
+}
+
+// ─── FILTER & SORT ────────────────────────────────────────
+function filterResults(type, btn){
+  document.querySelectorAll('#filterBar .filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.result-card').forEach(c => {
+    c.style.display = (type==='all' || c.dataset.status===type) ? '' : 'none';
+  });
+}
+function sortResults(by){
+  // In full implementation would re-sort resultsData array
+  showToast(`Sorted by ${by}`);
+}
+
+// ─── GALLERY ──────────────────────────────────────────────
+const galleryItems = [
+  {cat:'architecture', label:'Rajput Palace Facade', desc:'High-resolution architectural model reconstructed from a single photograph of a 17th-century Rajput palace.', tag:'Architecture', detail:'Ultra', polys:'340K', size:'18MB'},
+  {cat:'sculpture', label:'Ganesha Bronze Idol', desc:'Intricate bronze idol with full surface detailing, nail-level precision on filigree work and decorative elements.', tag:'Sculpture', detail:'Ultra', polys:'520K', size:'24MB'},
+  {cat:'product', label:'Handcrafted Pottery', desc:'Traditional Bengali terracotta pot reconstructed with full surface texture, cracks, and glaze variations.', tag:'Product', detail:'High', polys:'180K', size:'9MB'},
+  {cat:'character', label:'Classical Dancer', desc:'Bharatanatyam dancer pose captured in 3D with detailed costume fabric, jewellery, and expression.', tag:'Character', detail:'Ultra', polys:'620K', size:'31MB'},
+  {cat:'architecture', label:'Temple Gopuram', desc:'South Indian temple tower digitised for heritage archival with complete carved deity preservation.', tag:'Architecture', detail:'Ultra', polys:'780K', size:'42MB'},
+  {cat:'product', label:'Silver Filigree Jewellery', desc:'Odisha silver filigree necklace with sub-millimetre wire detail fully reconstructed from flat photography.', tag:'Product', detail:'Ultra', polys:'290K', size:'14MB'},
+];
+let activeGalleryFilter = 'all';
+
+function renderGallery(filter){
+  const grid = document.getElementById('worksGrid');
+  grid.innerHTML = '';
+  galleryItems.filter(i => filter==='all'||i.cat===filter).forEach((item,idx) => {
+    const card = document.createElement('div');
+    card.className = 'work-card';
+    const canvasId = 'wc-' + idx;
+    card.innerHTML = `
+      <div class="work-scene"><canvas id="${canvasId}"></canvas></div>
+      <div class="work-overlay">
+        <div class="work-label">${item.label}</div>
+        <div class="work-tag">${item.tag}</div>
+      </div>
+      <div class="work-info">
+        <div class="work-desc">${item.desc}</div>
+        <div class="work-meta">
+          <div class="work-meta-item">${item.detail} Detail</div>
+          <div class="work-meta-item">${item.polys} Polys</div>
+          <div class="work-meta-item">${item.size}</div>
+        </div>
+      </div>
+    `;
+    grid.appendChild(card);
+    setTimeout(() => initGalleryModel(canvasId, idx), 100);
+  });
+}
+
+function filterGallery(cat, btn){
+  activeGalleryFilter = cat;
+  document.querySelectorAll('#past-works .filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderGallery(cat);
+}
+renderGallery('all');
+
+function initGalleryModel(canvasId, idx){
+  const canvas = document.getElementById(canvasId);
+  if(!canvas) return;
+  const w = canvas.parentElement.clientWidth, h = 240;
+  const renderer = new THREE.WebGLRenderer({canvas, alpha:true, antialias:true});
+  renderer.setSize(w, h);
+  renderer.setPixelRatio(window.devicePixelRatio);
+  renderer.shadowMap.enabled = true;
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x0A0A0F);
+  const camera = new THREE.PerspectiveCamera(45, w/h, 0.1, 100);
+  camera.position.set(0, 0.5, 3);
+
+  // Lighting
+  const ambient = new THREE.AmbientLight(0x1a1a2e, 1); scene.add(ambient);
+  const key = new THREE.DirectionalLight(0xC9A84C, 1.5); key.position.set(3,4,3); scene.add(key);
+  const fill = new THREE.DirectionalLight(0x7B5EA7, 0.8); fill.position.set(-3,2,-2); scene.add(fill);
+  const rim = new THREE.PointLight(0xffffff, 0.5); rim.position.set(0,3,-3); scene.add(rim);
+
+  // Varied geometries per gallery item
+  const geos = [
+    new THREE.TorusKnotGeometry(0.75, 0.28, 120, 20),
+    new THREE.IcosahedronGeometry(0.95, 4),
+    new THREE.SphereGeometry(0.9, 40, 40),
+    new THREE.CylinderGeometry(0.4, 0.7, 1.4, 32, 4, false),
+    new THREE.OctahedronGeometry(0.9, 3),
+    new THREE.TorusGeometry(0.7, 0.28, 24, 60),
+  ];
+  const geo = geos[idx % geos.length];
+  const colors = [0xC9A84C, 0xb87333, 0xe8d5b7, 0xA89060, 0xc0a060, 0xdbc078];
+  const mat = new THREE.MeshStandardMaterial({
+    color: colors[idx % colors.length], roughness:.35, metalness:.55,
+    envMapIntensity: 1
+  });
+  const mesh = new THREE.Mesh(geo, mat); scene.add(mesh);
+
+  // Wireframe overlay
+  const wfGeo = new THREE.EdgesGeometry(geo, 20);
+  const wfMat = new THREE.LineBasicMaterial({color:0xC9A84C, transparent:true, opacity:.12});
+  scene.add(new THREE.LineSegments(wfGeo, wfMat));
+
+  // Ground plane
+  const ground = new THREE.Mesh(
+    new THREE.PlaneGeometry(6,6),
+    new THREE.MeshStandardMaterial({color:0x0A0A0F, roughness:1})
+  );
+  ground.rotation.x = -Math.PI/2; ground.position.y = -1.2; scene.add(ground);
+
+  // Particle field
+  const particles = new THREE.BufferGeometry();
+  const pts = [];
+  for(let i=0;i<200;i++){
+    pts.push((Math.random()-0.5)*8, (Math.random()-0.5)*6, (Math.random()-0.5)*8);
+  }
+  particles.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+  scene.add(new THREE.Points(particles, new THREE.PointsMaterial({color:0xC9A84C, size:.025, transparent:true, opacity:.4})));
+
+  let t = Math.random()*100;
+  function animate(){
+    requestAnimationFrame(animate); t += 0.008;
+    mesh.rotation.y = t; mesh.rotation.x = Math.sin(t*.3)*.15;
+    renderer.render(scene, camera);
+  }
+  animate();
+}
+
+// ─── PAYMENT MODAL ────────────────────────────────────────
+function openModal(){ document.getElementById('payModal').classList.add('active'); }
+function closeModal(){ document.getElementById('payModal').classList.remove('active'); }
+document.getElementById('payModal').addEventListener('click', e => { if(e.target.id==='payModal') closeModal(); });
+
+function copyUPI(){
+  navigator.clipboard.writeText('7029043459@upi').then(() => showToast('UPI ID copied!', true));
+}
+
+// ─── SUPPORT ──────────────────────────────────────────────
+function contactWhatsApp(msg){
+  window.open('https://wa.me/917029043459?text=' + encodeURIComponent(msg), '_blank');
+}
+
+// ─── TOAST ────────────────────────────────────────────────
+function showToast(msg, gold=false){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast' + (gold?' toast-gold':'');
+  void t.offsetWidth;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3500);
+}
+
+// ─── SCROLL REVEAL ────────────────────────────────────────
+const revealObserver = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if(e.isIntersecting){
+      e.target.style.opacity='1';
+      e.target.style.transform='translateY(0)';
+    }
+  });
+}, {threshold:.1});
+
+document.querySelectorAll('.hiw-step,.review-card,.offer-card,.work-card,.support-card').forEach(el => {
+  el.style.opacity='0';
+  el.style.transform='translateY(24px)';
+  el.style.transition='opacity .6s ease, transform .6s ease';
+  revealObserver.observe(el);
+});
+</script>
+</body>
+</html>
